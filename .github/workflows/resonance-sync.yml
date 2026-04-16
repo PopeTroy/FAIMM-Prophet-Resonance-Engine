@@ -1,0 +1,25 @@
+name: UESP Resonance Sync
+on:
+  schedule:
+    - cron: '*/30 * * * *' # Syncs every 30 minutes
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Install Dependencies
+        run: pip install requests
+      - name: Execute PRCE Ingestor
+        run: python ingestor.py
+      - name: Push to Terminal
+        run: |
+          git config --global user.name 'PRCE-Bot'
+          git config --global user.email 'bot@celsiusmediagroup.co.za'
+          git add faimm-logic.json
+          git commit -m "Dimensional Resonance Update: $(date)"
+          git push
