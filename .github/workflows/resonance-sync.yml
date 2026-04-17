@@ -1,40 +1,32 @@
 name: UESP Resonance Sync
 on:
   schedule:
-    - cron: '*/30 * * * *' # Pulse every 30 mins
-  workflow_dispatch: # Allows manual override
-
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.10'
-
       - name: Install AI Hive Dependencies
         run: pip install -r requirements.txt
-
       - name: Execute SHI Ingestor
         env:
-          # Mapping to your exact Secret names from the screenshot
           GH_PAT: ${{ secrets.GH_PAT }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           NASA_DONKI_KEY: ${{ secrets.NASA_DONKI_KEY }}
           OPEN_WEATHER_KEY: ${{ secrets.OPEN_WEATHER_KEY }}
           RAPID_API_KEY: ${{ secrets.RAPID_API_KEY }}
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
-          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-          WP_USERNAME: ${{ secrets.WP_USERNAME }}
         run: python ingestor.py
-
-      - name: Push Dimensional Update to Repo
+      - name: Push Dimensional Update
         run: |
-          git config --global user.name 'SHI-Auditor-Bot'
+          git config --global user.name 'SHI-Bot'
           git config --global user.email 'bot@celsiusmediagroup.co.za'
           git add faimm-logic.json
-          git commit -m "SHI Session Sync: $(date)"
+          git commit -m "SHI Pulse: $(date)"
           git push
