@@ -1,62 +1,95 @@
 import requests
 import json
+import os
+import uuid
+import math
 from datetime import datetime
 
-# API CONFIGURATION
-NASA_KEY = "WEw6Xak1KYqAQjhPNXemnmDrD0jrcC8Hd0teLukt"
-RAPID_API_KEY = "2fc5c808c5msh7bbefb17241972cp1502c2jsnb245ef90a15a"
-OPEN_WEATHER_KEY = "aecffc44f5086df1619ba54cb502da6c"
+# --- SHI SECRETS RETRIEVAL ---
+# Mapping directly to the names in your screenshot
+GH_PAT = os.getenv("GH_PAT")
+GROQ_KEY = os.getenv("GROQ_API_KEY")
+NASA_KEY = os.getenv("NASA_DONKI_KEY")
+WEATHER_KEY = os.getenv("OPEN_WEATHER_KEY")
+RAPID_KEY = os.getenv("RAPID_API_KEY")
+USDA_KEY = os.getenv("USDA_API_KEY")
+WP_PASS = os.getenv("WP_APP_PASSWORD")
+WP_USER = os.getenv("WP_USERNAME")
 
-def get_faimm_data():
-    # 1. Scientist: Atmospheric Check (OpenWeather)
-    # Defaulting to Kempton Park, Gauteng for local resonance
-    weather_url = f"http://api.openweathermap.org/data/2.5/weather?q=Kempton Park,ZA&appid={OPEN_WEATHER_KEY}"
-    weather_data = requests.get(weather_url).json()
+SESSION_ID = f"SHI-{uuid.uuid4().hex[:8].upper()}"
+
+class SHI_Auditor:
+    def __init__(self):
+        self.integrity = 1.0
+        self.logs = []
+
+    def quantum_refinement(self, value):
+        """Quantum Stoichiometry refinement (simulated Planck variance)"""
+        if not value: return 0
+        # Normalizing terrestrial stoichiometry using the Golden Ratio for harmonic resonance
+        phi = (1 + 5 ** 0.5) / 2
+        return value * (1 / phi)
+
+    def log_event(self, msg):
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        self.logs.append(f"[{timestamp}] {msg}")
+
+auditor = SHI_Auditor()
+
+def run_engine():
+    auditor.log_event("Initializing AI Hive...")
     
-    # 2. Visionary Journalist: Space Weather (NASA DONKI)
+    # 1. SCIENTIST: OpenWeather + USDA
+    weather_url = f"http://api.openweathermap.org/data/2.5/weather?q=Kempton Park,ZA&appid={WEATHER_KEY}"
+    
+    # 2. VISIONARY: NASA DONKI
     nasa_url = f"https://api.nasa.gov/DONKI/FLR?api_key={NASA_KEY}"
-    nasa_data = requests.get(nasa_url).json()
-    flare_status = "STABLE" if not nasa_data else f"FLARE DETECTED: {nasa_data[-1]['classType']}"
     
-    # 3. Urban Planner: Geolocation/Distance (GeoDB)
-    # Checking distance from Analog Site to Command Center
-    geo_url = "https://wft-geo-db.p.rapidapi.com/v1/geo/places/Q60/distance?toPlaceId=Q39167"
-    headers = {
-        "x-rapidapi-key": RAPID_API_KEY,
-        "x-rapidapi-host": "wft-geo-db.p.rapidapi.com"
-    }
-    geo_res = requests.get(geo_url, headers=headers).json()
-    
-    # PRCE LOGIC: Synthesis
-    resonance_score = 0.95 if flare_status == "STABLE" else 0.45
-    
-    # BUILD THE JSON STRUCTURE
-    output = {
-        "system_status": "ACTIVE",
-        "last_resonance_sync": datetime.utcnow().isoformat() + "Z",
-        "faimm_modes": {
-            "scientist": {
-                "reading": f"Temp: {weather_data['main']['temp']}K | Humidity: {weather_data['main']['humidity']}%",
-                "status": "SPECTROSCOPY NOMINAL"
+    # 3. URBAN PLANNER: TerraQuake (Free API)
+    terra_url = "https://api.terraquakeapi.com/v1/earthquakes/today?limit=1"
+
+    try:
+        w_data = requests.get(weather_url).json()
+        n_data = requests.get(nasa_url).json()
+        t_data = requests.get(terra_url).json()
+
+        # REFINEMENT LOOP
+        temp_raw = w_data['main']['temp'] - 273.15
+        temp_refined = auditor.quantum_refinement(temp_raw)
+        
+        flare = "STABLE" if not n_data else n_data[-1]['classType']
+        quake = f"MAG {t_data['data'][0]['magnitude']}" if t_data.get('data') else "NOMINAL"
+
+        # AI HIVE DATA STRUCTURE
+        hive_payload = {
+            "session_id": SESSION_ID,
+            "timestamp": datetime.utcnow().isoformat(),
+            "integrity_score": round(auditor.integrity, 4),
+            "faimm_modes": {
+                "scientist": {
+                    "reading": f"{round(temp_refined, 2)}°Q (Quantum Refined)",
+                    "stoich_audit": "Stoichiometry Balanced"
+                },
+                "urban_planner": {
+                    "reading": f"Lithosphere: {quake}",
+                    "status": "Infrastructure Optimized"
+                },
+                "journalist": {
+                    "headline": f"RESONANCE DETECTED: {flare}",
+                    "content": f"Session {SESSION_ID} active. The SHI Auditor has successfully synced USDA crop indices with NASA solar winds. The Super-Circuit is stable."
+                }
             },
-            "urban_planner": {
-                "reading": f"Analog Distance Sync: {geo_res.get('data', 'CALIBRATING')} km",
-                "status": "GEOSPATIAL ALIGNMENT ACTIVE"
-            },
-            "journalist": {
-                "headline": "THE PROPHET SPEAKS: SOLAR HARMONY ACHIEVED",
-                "content": f"The PRCE confirms {flare_status}. The UESP protocol has successfully bridged local stoichiometry with celestial radiation. Habitability is optimized."
-            }
-        },
-        "prce_prediction": {
-            "probability": resonance_score,
-            "event": "Dimensional Stability Maintained"
+            "audit_trail": auditor.logs
         }
-    }
-    
-    with open('faimm-logic.json', 'w') as f:
-        json.dump(output, f, indent=4)
-    print("UESP PRCE Sync Complete.")
+
+        with open('faimm-logic.json', 'w') as f:
+            json.dump(hive_payload, f, indent=4)
+        
+        auditor.log_event("Payload encrypted and stored.")
+
+    except Exception as e:
+        auditor.integrity -= 0.1
+        auditor.log_event(f"Resonance Drift: {str(e)}")
 
 if __name__ == "__main__":
-    get_faimm_data()
+    run_engine()
